@@ -1,116 +1,92 @@
 # Solana Memecoin Analyzer
 
-Agent d'analyse blockchain Solana pour le trading de memecoins. Trace les chaînes de financement des créateurs de tokens et détecte les wallets dev.
+Agent d'analyse blockchain Solana pour le trading de memecoins. Interface terminal interactive — fonctionne directement sur Termux.
 
 ## Fonctionnalités
 
-- **Analyse de token** : Identifie le créateur d'un token, le programme utilisé (pump.fun, Raydium, Meteora, etc.)
-- **Traçage de financement** : Remonte la chaîne de financement pour trouver la source originale des fonds
+- **Analyse de token** : Identifie le créateur, le programme (pump.fun, Raydium, Meteora, etc.)
+- **Traçage de financement** : Remonte la chaîne de financement pour trouver la source originale
 - **Détection de patterns** : Vérifie si le financeur a financé d'autres wallets avec le même montant
 - **Détection des wallets dev** : Identifie les wallets qui ont acheté tôt et fait de gros profits
-- **Analyse complète** : Combine toutes les analyses pour produire un rapport détaillé
-- **Support multi-RPC** : Utilise Helius API et FluxRPC
+- **Support multi-RPC** : Helius API et FluxRPC
 
-## Installation
+## Installation sur Termux
 
 ```bash
-# Cloner le repo
-git clone <repo-url>
-cd solana-memecoin-analyzer
+# 1. Mettre à jour et installer Python + Git
+pkg update && pkg upgrade -y
+pkg install python git -y
 
-# Installer les dépendances
-pip install -e .
+# 2. Cloner le repo
+git clone https://github.com/bahghost229-eng/Memecoin-.git
+cd Memecoin-
 
-# Ou avec uv
-uv pip install -e .
+# 3. Installer les dépendances
+pip install httpx pydantic pydantic-settings
 ```
 
-## Configuration
-
-Définir les variables d'environnement :
+## Lancer l'agent
 
 ```bash
+# Option 1 : Avec la clé en variable d'environnement
 export SOLANA_ANALYZER_HELIUS_API_KEY="votre-clé-helius"
-export SOLANA_ANALYZER_FLUXRPC_API_KEY="votre-clé-fluxrpc"
+cd Memecoin-
+PYTHONPATH=src python -m solana_analyzer.cli
+
+# Option 2 : Sans variable (l'agent vous demandera la clé au démarrage)
+cd Memecoin-
+PYTHONPATH=src python -m solana_analyzer.cli
 ```
 
-Variables optionnelles :
+## Obtenir une clé API Helius (gratuit)
 
-| Variable | Description | Défaut |
-|----------|-------------|--------|
-| `SOLANA_ANALYZER_HELIUS_API_KEY` | Clé API Helius | (requis) |
-| `SOLANA_ANALYZER_FLUXRPC_API_KEY` | Clé API FluxRPC | (optionnel) |
-| `SOLANA_ANALYZER_MAX_TRANSACTION_PAGES` | Pages max de transactions | 10 |
-| `SOLANA_ANALYZER_MAX_DEPTH` | Profondeur max d'analyse | 5 |
-| `SOLANA_ANALYZER_REQUEST_TIMEOUT` | Timeout des requêtes (sec) | 30 |
+1. Aller sur https://dashboard.helius.dev
+2. Créer un compte (plan gratuit = 1M credits)
+3. Copier l'API key depuis le dashboard
 
 ## Utilisation
 
-### Démarrer le serveur
+Au lancement, un menu interactif s'affiche :
 
-```bash
-uvicorn solana_analyzer.main:app --host 0.0.0.0 --port 8000
+```
+┌─────────────────────────────────────┐
+│  Menu Principal                     │
+├─────────────────────────────────────┤
+│  1 │ Analyser un token (complet)    │
+│  2 │ Analyser un wallet             │
+│  3 │ Tracer la chaîne de financement│
+│  4 │ Changer la clé API             │
+│  5 │ Changer le provider RPC        │
+│  0 │ Quitter                        │
+└─────────────────────────────────────┘
 ```
 
-### Endpoints API
+### 1. Analyser un token
+Entrez l'adresse du token mint. L'agent va :
+- Trouver le créateur du token
+- Identifier le programme utilisé (pump.fun, Raydium, etc.)
+- Tracer qui a financé le créateur
+- Détecter les wallets dev suspects (acheteurs précoces, gros profits)
 
-#### `GET /health`
-Vérification de l'état du service.
+### 2. Analyser un wallet
+Entrez l'adresse du wallet. L'agent va :
+- Afficher la balance SOL
+- Trouver qui a financé ce wallet
+- Lister les tokens créés par ce wallet
+- Vérifier les patterns suspects
 
-#### `POST /analyze/token`
-Analyse complète d'un token memecoin.
-
-```bash
-curl -X POST http://localhost:8000/analyze/token \
-  -H "Content-Type: application/json" \
-  -d '{
-    "token_mint": "ADRESSE_DU_TOKEN",
-    "max_depth": 3,
-    "rpc_provider": "helius"
-  }'
-```
-
-**Réponse** : Créateur du token, chaîne de financement, wallets dev suspects, résumé.
-
-#### `POST /analyze/wallet`
-Profil complet d'un wallet.
-
-```bash
-curl -X POST http://localhost:8000/analyze/wallet \
-  -H "Content-Type: application/json" \
-  -d '{
-    "wallet_address": "ADRESSE_DU_WALLET",
-    "max_depth": 3,
-    "rpc_provider": "helius"
-  }'
-```
-
-**Réponse** : Balance, sources de financement, tokens créés, indicateurs suspects.
-
-#### `POST /trace/funding`
-Trace la chaîne de financement complète d'un wallet.
-
-```bash
-curl -X POST http://localhost:8000/trace/funding \
-  -H "Content-Type: application/json" \
-  -d '{
-    "wallet_address": "ADRESSE_DU_WALLET",
-    "max_depth": 5,
-    "rpc_provider": "helius"
-  }'
-```
-
-**Réponse** : Chaîne de financement avec montants et signatures de transactions.
+### 3. Tracer le financement
+Remonte récursivement la chaîne de financement d'un wallet jusqu'à la source originale.
 
 ## Architecture
 
 ```
 src/solana_analyzer/
-├── main.py                      # FastAPI app et endpoints
+├── cli.py                       # Interface terminal interactive
 ├── config.py                    # Configuration (env vars)
-├── models.py                    # Modèles Pydantic
+├── models.py                    # Modèles de données
 ├── clients/
-│   ├── helius.py                # Client API Helius (Enhanced + RPC)
+│   ├── helius.py                # Client API Helius
 │   └── solana_rpc.py            # Client FluxRPC
 ├── analyzers/
 │   ├── funding.py               # Analyse des chaînes de financement
@@ -120,27 +96,9 @@ src/solana_analyzer/
     └── investigation.py         # Pipeline d'investigation complète
 ```
 
-## Comment ça marche
-
-### 1. Analyse d'un token
-1. Trouve la première transaction du token pour identifier le créateur
-2. Détecte le programme utilisé (pump.fun, Raydium, etc.)
-
-### 2. Traçage du financeur
-1. Scanne les transactions du wallet créateur
-2. Trouve le premier transfert SOL significatif (le financeur)
-3. Vérifie si ce financeur a financé d'autres wallets
-4. Détecte les patterns de montant identique
-
-### 3. Détection des wallets dev
-1. Trouve les wallets qui ont acheté le token dans les 5 premières minutes
-2. Vérifie l'âge de chaque wallet (créé récemment = suspect)
-3. Calcule le profit/perte de chaque acheteur précoce
-4. Vérifie les liens de financement avec le créateur
-
 ## Providers RPC
 
 | Provider | Avantages | Utilisation |
 |----------|-----------|-------------|
-| **Helius** | Enhanced Transactions API, données parsées | Recommandé pour l'analyse |
-| **FluxRPC** | Haute performance, faible latence | Alternative / fallback |
+| **Helius** | Enhanced Transactions API, données parsées | Recommandé |
+| **FluxRPC** | Haute performance, faible latence | Alternative |

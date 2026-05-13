@@ -1,20 +1,20 @@
 [project]
 name = "solana-memecoin-analyzer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Solana memecoin wallet analyzer - traces token creator funding chains and identifies dev wallets"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi>=0.115.0",
-    "uvicorn[standard]>=0.30.0",
     "httpx>=0.27.0",
     "pydantic>=2.0.0",
     "pydantic-settings>=2.0.0",
 ]
 
+[project.scripts]
+solana-analyzer = "solana_analyzer.cli:main_entry"
+
 [project.optional-dependencies]
 dev = [
     "ruff>=0.6.0",
-    "mypy>=1.11.0",
 ]
 
 [build-system]
@@ -27,7 +27,3 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
-
-[tool.mypy]
-python_version = "3.11"
-strict = true
