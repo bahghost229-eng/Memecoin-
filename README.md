@@ -1,6 +1,6 @@
 # Solana Memecoin Analyzer
 
-Agent d'analyse blockchain Solana pour le trading de memecoins. Interface terminal interactive — fonctionne directement sur Termux.
+Agent d'analyse blockchain Solana pour le trading de memecoins. Interface terminal interactive + bot Telegram — fonctionne directement sur Termux.
 
 ## Fonctionnalités
 
@@ -9,6 +9,7 @@ Agent d'analyse blockchain Solana pour le trading de memecoins. Interface termin
 - **Détection de patterns** : Vérifie si le financeur a financé d'autres wallets avec le même montant
 - **Détection des wallets dev** : Identifie les wallets qui ont acheté tôt et fait de gros profits
 - **Support multi-RPC** : Helius API et FluxRPC
+- **Bot Telegram** : Recevez les résultats directement sur Telegram
 
 ## Installation sur Termux
 
@@ -22,21 +23,45 @@ git clone https://github.com/bahghost229-eng/Memecoin-.git
 cd Memecoin-
 
 # 3. Installer les dépendances
-pip install httpx pydantic pydantic-settings
+pip install httpx pydantic pydantic-settings python-telegram-bot
 ```
 
-## Lancer l'agent
+## Lancer l'agent (Terminal)
 
 ```bash
 # Option 1 : Avec la clé en variable d'environnement
 export SOLANA_ANALYZER_HELIUS_API_KEY="votre-clé-helius"
 cd Memecoin-
-PYTHONPATH=src python -m solana_analyzer.cli
+PYTHONPATH=src python -m solana_analyzer
 
 # Option 2 : Sans variable (l'agent vous demandera la clé au démarrage)
 cd Memecoin-
-PYTHONPATH=src python -m solana_analyzer.cli
+PYTHONPATH=src python -m solana_analyzer
 ```
+
+## Lancer le bot Telegram
+
+1. Créez un bot sur Telegram : envoyez `/newbot` à [@BotFather](https://t.me/BotFather)
+2. Copiez le token du bot
+3. Lancez :
+
+```bash
+export SOLANA_ANALYZER_HELIUS_API_KEY="votre-clé-helius"
+export TELEGRAM_BOT_TOKEN="votre-token-botfather"
+cd Memecoin-
+PYTHONPATH=src python -m solana_analyzer --telegram
+```
+
+### Commandes Telegram
+
+| Commande | Description |
+|----------|-------------|
+| `/start` | Message de bienvenue et aide |
+| `/token <adresse>` | Analyser un token (créateur, financement, wallets dev) |
+| `/wallet <adresse>` | Analyser un wallet (balance, financement, tokens créés) |
+| `/trace <adresse>` | Tracer la chaîne de financement d'un wallet |
+| `/provider` | Voir le provider RPC actif |
+| `/help` | Afficher l'aide |
 
 ## Obtenir une clé API Helius (gratuit)
 
@@ -83,6 +108,7 @@ Remonte récursivement la chaîne de financement d'un wallet jusqu'à la source 
 ```
 src/solana_analyzer/
 ├── cli.py                       # Interface terminal interactive
+├── telegram_bot.py              # Bot Telegram
 ├── config.py                    # Configuration (env vars)
 ├── models.py                    # Modèles de données
 ├── clients/
