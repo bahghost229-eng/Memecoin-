@@ -10,7 +10,7 @@
   <div class="container">
     <header>
       <h1>Fresh Wallet Filter</h1>
-      <p class="subtitle">Solscan</p>
+      <p class="subtitle">Solscan &mdash; Powered by Helius</p>
     </header>
 
     <div class="toggle-section">
@@ -22,6 +22,23 @@
     </div>
 
     <div class="settings-section">
+      <div class="setting">
+        <label for="heliusApiKey">
+          Cle API Helius
+          <span class="hint">Gratuit sur <a href="https://dashboard.helius.dev" target="_blank" class="link">dashboard.helius.dev</a></span>
+        </label>
+        <div class="api-key-group">
+          <input type="password" id="heliusApiKey" placeholder="Collez votre cle API ici..." autocomplete="off">
+          <button id="toggleKeyVisibility" class="btn-eye" title="Afficher/masquer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <div id="apiKeyStatus" class="api-status"></div>
+      </div>
+
       <div class="setting">
         <label for="maxAgeDays">
           Age maximum (jours)
@@ -68,7 +85,7 @@
     </button>
 
     <footer>
-      <p>Memecoin Analyzer</p>
+      <p>Memecoin Analyzer &mdash; Helius API</p>
     </footer>
   </div>
 

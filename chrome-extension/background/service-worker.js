@@ -28,6 +28,7 @@ function getDefaultSettings() {
     highlightColor: "#ff4444",
     showBadge: true,
     autoScan: true,
+    heliusApiKey: "",
   };
 }
 
@@ -50,7 +51,14 @@ async function checkWalletAge(address) {
   }
 
   try {
-    const data = await fetchWalletFirstTx(address);
+    const settings = await getSettings();
+    const apiKey = settings.heliusApiKey;
+
+    if (!apiKey) {
+      return { error: "Cle API Helius manquante", address, status: "no_api_key" };
+    }
+
+    const data = await fetchWalletFirstTxHelius(address, apiKey);
     walletCache.set(address, { data, timestamp: Date.now() });
     return data;
   } catch (error) {
@@ -58,46 +66,10 @@ async function checkWalletAge(address) {
   }
 }
 
-async function fetchWalletFirstTx(address) {
-  const url =
-    `https://api-v2.solscan.io/v2/account/transfer?address=${address}` +
-    `&page=1&page_size=1&sort_by=block_time&sort_order=asc`;
+async function fetchWalletFirstTxHelius(address, apiKey) {
+  const signatures = await getOldestSignatures(address, apiKey);
 
-  const response = await fetch(url, {
-    headers: {
-      Accept: "application/json",
-      Origin: "https://solscan.io",
-      Referer: "https://solscan.io/",
-    },
-  });
-
-  if (!response.ok) {
-    const proUrl =
-      `https://pro-api.solscan.io/v2.0/account/transfer?address=${address}` +
-      `&page=1&page_size=1&sort_by=block_time&sort_order=asc`;
-
-    const proResponse = await fetch(proUrl, {
-      headers: {
-        Accept: "application/json",
-        Origin: "https://solscan.io",
-        Referer: "https://solscan.io/",
-      },
-    });
-
-    if (!proResponse.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    return parseTransferResponse(await proResponse.json(), address);
-  }
-
-  return parseTransferResponse(await response.json(), address);
-}
-
-function parseTransferResponse(json, address) {
-  const transfers = json.data?.items || json.data || [];
-
-  if (!transfers.length) {
+  if (!signatures || signatures.length === 0) {
     return {
       address,
       firstTxTime: null,
@@ -107,10 +79,10 @@ function parseTransferResponse(json, address) {
     };
   }
 
-  const firstTx = transfers[0];
-  const firstTxTime = firstTx.block_time || firstTx.blockTime;
+  const oldest = signatures[signatures.length - 1];
+  const blockTime = oldest.blockTime;
 
-  if (!firstTxTime) {
+  if (!blockTime) {
     return {
       address,
       firstTxTime: null,
@@ -120,14 +92,75 @@ function parseTransferResponse(json, address) {
     };
   }
 
-  const firstTxMs = firstTxTime * 1000;
+  const firstTxMs = blockTime * 1000;
   const ageDays = (Date.now() - firstTxMs) / (1000 * 60 * 60 * 24);
 
   return {
     address,
     firstTxTime: firstTxMs,
     ageDays: Math.round(ageDays * 10) / 10,
-    isNew: null, // will be determined by content script based on settings
+    isNew: null,
     status: "ok",
   };
+}
+
+async function getOldestSignatures(address, apiKey) {
+  const url = `https://api.helius.xyz/v0/addresses/${address}/transactions?api-key=${apiKey}&limit=1&type=TRANSFER&sortOrder=asc`;
+
+  const response = await fetch(url, {
+    headers: { Accept: "application/json" },
+  });
+
+  if (response.ok) {
+    const txs = await response.json();
+    if (txs.length > 0) {
+      return [{ blockTime: txs[0].timestamp }];
+    }
+  }
+
+  const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${apiKey}`;
+  let allSigs = [];
+  let before = undefined;
+  let keepGoing = true;
+
+  while (keepGoing) {
+    const body = {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "getSignaturesForAddress",
+      params: [address, { limit: 1000 }],
+    };
+    if (before) {
+      body.params[1].before = before;
+    }
+
+    const rpcResponse = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    if (!rpcResponse.ok) {
+      throw new Error(`Helius RPC error: ${rpcResponse.status}`);
+    }
+
+    const rpcJson = await rpcResponse.json();
+    if (rpcJson.error) {
+      throw new Error(`Helius RPC: ${rpcJson.error.message}`);
+    }
+
+    const sigs = rpcJson.result || [];
+    if (sigs.length === 0) {
+      keepGoing = false;
+    } else {
+      allSigs = sigs;
+      if (sigs.length < 1000) {
+        keepGoing = false;
+      } else {
+        before = sigs[sigs.length - 1].signature;
+      }
+    }
+  }
+
+  return allSigs;
 }

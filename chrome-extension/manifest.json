@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Solscan Fresh Wallet Filter",
-  "version": "1.0.0",
-  "description": "Filtre et met en evidence les wallets fraichement crees sur Solscan",
+  "version": "1.1.0",
+  "description": "Filtre et met en evidence les wallets fraichement crees sur Solscan (via Helius API)",
   "permissions": [
     "storage"
   ],
   "host_permissions": [
     "https://solscan.io/*",
-    "https://api-v2.solscan.io/*",
-    "https://pro-api.solscan.io/*"
+    "https://api.helius.xyz/*",
+    "https://mainnet.helius-rpc.com/*"
   ],
   "action": {
     "default_popup": "popup/popup.html",

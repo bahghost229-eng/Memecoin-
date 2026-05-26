@@ -199,3 +199,74 @@ footer p {
   font-size: 11px;
   color: #484f58;
 }
+
+.api-key-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.api-key-group input[type="password"],
+.api-key-group input[type="text"] {
+  flex: 1;
+  padding: 8px 12px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  color: #e6edf3;
+  font-size: 12px;
+  font-family: monospace;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.api-key-group input:focus {
+  border-color: #ff4444;
+}
+
+.btn-eye {
+  background: none;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  color: #8b949e;
+  display: flex;
+  align-items: center;
+  transition: color 0.2s;
+}
+
+.btn-eye:hover {
+  color: #e6edf3;
+}
+
+.api-status {
+  font-size: 11px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.api-status.ok {
+  color: #3fb950;
+  background: rgba(63, 185, 80, 0.1);
+}
+
+.api-status.warning {
+  color: #d29922;
+  background: rgba(210, 153, 34, 0.1);
+}
+
+.api-status.error {
+  color: #f85149;
+  background: rgba(248, 81, 73, 0.1);
+}
+
+.link {
+  color: #ff6b35;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
