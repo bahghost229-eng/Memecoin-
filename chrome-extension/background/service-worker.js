@@ -58,7 +58,7 @@ async function checkWalletAge(address) {
       return { error: "Cle API Helius manquante", address, status: "no_api_key" };
     }
 
-    const data = await fetchWalletFirstTxHelius(address, apiKey);
+    const data = await fetchWalletAge(address, apiKey);
     walletCache.set(address, { data, timestamp: Date.now() });
     return data;
   } catch (error) {
@@ -66,10 +66,10 @@ async function checkWalletAge(address) {
   }
 }
 
-async function fetchWalletFirstTxHelius(address, apiKey) {
-  const signatures = await getOldestSignatures(address, apiKey);
+async function fetchWalletAge(address, apiKey) {
+  const oldestBlockTime = await findOldestTransaction(address, apiKey);
 
-  if (!signatures || signatures.length === 0) {
+  if (oldestBlockTime === null) {
     return {
       address,
       firstTxTime: null,
@@ -79,20 +79,7 @@ async function fetchWalletFirstTxHelius(address, apiKey) {
     };
   }
 
-  const oldest = signatures[signatures.length - 1];
-  const blockTime = oldest.blockTime;
-
-  if (!blockTime) {
-    return {
-      address,
-      firstTxTime: null,
-      ageDays: null,
-      isNew: false,
-      status: "no_timestamp",
-    };
-  }
-
-  const firstTxMs = blockTime * 1000;
+  const firstTxMs = oldestBlockTime * 1000;
   const ageDays = (Date.now() - firstTxMs) / (1000 * 60 * 60 * 24);
 
   return {
@@ -104,63 +91,53 @@ async function fetchWalletFirstTxHelius(address, apiKey) {
   };
 }
 
-async function getOldestSignatures(address, apiKey) {
-  const url = `https://api.helius.xyz/v0/addresses/${address}/transactions?api-key=${apiKey}&limit=1&type=TRANSFER&sortOrder=asc`;
-
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" },
-  });
-
-  if (response.ok) {
-    const txs = await response.json();
-    if (txs.length > 0) {
-      return [{ blockTime: txs[0].timestamp }];
-    }
-  }
-
+async function findOldestTransaction(address, apiKey) {
   const rpcUrl = `https://mainnet.helius-rpc.com/?api-key=${apiKey}`;
-  let allSigs = [];
+  let oldestBlockTime = null;
   let before = undefined;
-  let keepGoing = true;
 
-  while (keepGoing) {
-    const body = {
-      jsonrpc: "2.0",
-      id: 1,
-      method: "getSignaturesForAddress",
-      params: [address, { limit: 1000 }],
-    };
+  while (true) {
+    const params = { limit: 1000 };
     if (before) {
-      body.params[1].before = before;
+      params.before = before;
     }
 
-    const rpcResponse = await fetch(rpcUrl, {
+    const response = await fetch(rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "getSignaturesForAddress",
+        params: [address, params],
+      }),
     });
 
-    if (!rpcResponse.ok) {
-      throw new Error(`Helius RPC error: ${rpcResponse.status}`);
+    if (!response.ok) {
+      throw new Error(`Helius RPC error: ${response.status}`);
     }
 
-    const rpcJson = await rpcResponse.json();
-    if (rpcJson.error) {
-      throw new Error(`Helius RPC: ${rpcJson.error.message}`);
+    const json = await response.json();
+    if (json.error) {
+      throw new Error(`Helius RPC: ${json.error.message}`);
     }
 
-    const sigs = rpcJson.result || [];
+    const sigs = json.result || [];
     if (sigs.length === 0) {
-      keepGoing = false;
-    } else {
-      allSigs = sigs;
-      if (sigs.length < 1000) {
-        keepGoing = false;
-      } else {
-        before = sigs[sigs.length - 1].signature;
-      }
+      break;
     }
+
+    const lastSig = sigs[sigs.length - 1];
+    if (lastSig.blockTime) {
+      oldestBlockTime = lastSig.blockTime;
+    }
+
+    if (sigs.length < 1000) {
+      break;
+    }
+
+    before = lastSig.signature;
   }
 
-  return allSigs;
+  return oldestBlockTime;
 }
