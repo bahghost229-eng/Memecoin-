@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solscan Fresh Wallet Filter</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Fresh Wallet Filter</h1>
+      <p class="subtitle">Solscan</p>
+    </header>
+
+    <div class="toggle-section">
+      <label class="toggle">
+        <input type="checkbox" id="enabled">
+        <span class="slider"></span>
+        <span class="label">Extension active</span>
+      </label>
+    </div>
+
+    <div class="settings-section">
+      <div class="setting">
+        <label for="maxAgeDays">
+          Age maximum (jours)
+          <span class="hint">Les wallets plus recents seront marques</span>
+        </label>
+        <div class="input-group">
+          <input type="range" id="maxAgeDays" min="1" max="30" value="7">
+          <span id="maxAgeDaysValue" class="value-display">7</span>
+        </div>
+      </div>
+
+      <div class="setting">
+        <label for="highlightColor">
+          Couleur de surbrillance
+        </label>
+        <div class="color-options">
+          <button class="color-btn active" data-color="#ff4444" style="background:#ff4444" title="Rouge"></button>
+          <button class="color-btn" data-color="#ff9800" style="background:#ff9800" title="Orange"></button>
+          <button class="color-btn" data-color="#ffeb3b" style="background:#ffeb3b" title="Jaune"></button>
+          <button class="color-btn" data-color="#e040fb" style="background:#e040fb" title="Violet"></button>
+          <button class="color-btn" data-color="#00e676" style="background:#00e676" title="Vert"></button>
+        </div>
+      </div>
+
+      <div class="setting">
+        <label class="toggle">
+          <input type="checkbox" id="showBadge" checked>
+          <span class="slider"></span>
+          <span class="label">Afficher le badge "NEW"</span>
+        </label>
+      </div>
+
+      <div class="setting">
+        <label class="toggle">
+          <input type="checkbox" id="autoScan" checked>
+          <span class="slider"></span>
+          <span class="label">Scan automatique</span>
+        </label>
+      </div>
+    </div>
+
+    <button id="scanNow" class="btn-scan">
+      Scanner cette page
+    </button>
+
+    <footer>
+      <p>Memecoin Analyzer</p>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
