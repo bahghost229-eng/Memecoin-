@@ -1,0 +1,193 @@
+.solscan-fresh-wallet {
+  background-color: var(--fresh-wallet-color, #ff4444) !important;
+  color: #fff !important;
+  padding: 1px 4px !important;
+  border-radius: 3px !important;
+  text-decoration: none !important;
+  animation: fresh-wallet-pulse 2s ease-in-out infinite;
+}
+
+.solscan-fresh-wallet:hover {
+  opacity: 0.85;
+}
+
+.fresh-wallet-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+
+.fresh-wallet-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #ff4444, #ff6b35);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 10px;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: middle;
+  box-shadow: 0 1px 4px rgba(255, 68, 68, 0.4);
+}
+
+.token-creator-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #e040fb, #7c4dff);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 10px;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: middle;
+  box-shadow: 0 1px 4px rgba(224, 64, 251, 0.4);
+}
+
+.cluster-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #ff9800, #f57c00);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border-radius: 10px;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: middle;
+  box-shadow: 0 1px 4px rgba(255, 152, 0, 0.4);
+}
+
+/* Risk Score Badges */
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 2px 6px;
+  min-width: 24px;
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 10px;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: middle;
+}
+
+.risk-badge.risk-high {
+  background: linear-gradient(135deg, #d32f2f, #b71c1c);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(211, 47, 47, 0.5);
+  animation: risk-pulse 1.5s ease-in-out infinite;
+}
+
+.risk-badge.risk-medium {
+  background: linear-gradient(135deg, #ff9800, #e65100);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(255, 152, 0, 0.4);
+}
+
+.risk-badge.risk-low {
+  background: linear-gradient(135deg, #fdd835, #f9a825);
+  color: #333;
+  box-shadow: 0 1px 4px rgba(253, 216, 53, 0.4);
+}
+
+.risk-badge.risk-safe {
+  background: linear-gradient(135deg, #66bb6a, #43a047);
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(102, 187, 106, 0.4);
+}
+
+/* Blacklist Badge */
+.blacklist-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #000, #333);
+  color: #ff1744;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  border-radius: 10px;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: middle;
+  border: 1px solid #ff1744;
+  box-shadow: 0 1px 4px rgba(255, 23, 68, 0.4);
+}
+
+/* Cluster Alert Banner */
+.cluster-alert {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 999999;
+  animation: alert-slide-in 0.4s ease-out;
+}
+
+.cluster-alert-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border: 1px solid #ff9800;
+  border-left: 4px solid #ff9800;
+  border-radius: 8px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  max-width: 420px;
+}
+
+.cluster-alert-icon {
+  font-size: 22px;
+  color: #ff9800;
+}
+
+.cluster-alert-text {
+  color: #e6edf3;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cluster-alert-text strong {
+  color: #ff9800;
+}
+
+.cluster-alert-close {
+  background: none;
+  border: none;
+  color: #8b949e;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+
+.cluster-alert-close:hover {
+  color: #e6edf3;
+}
+
+@keyframes fresh-wallet-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.4); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 68, 68, 0); }
+}
+
+@keyframes risk-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(211, 47, 47, 0); }
+}
+
+@keyframes alert-slide-in {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
