@@ -67,7 +67,7 @@
         <label class="toggle">
           <input type="checkbox" id="showBadge" checked>
           <span class="slider"></span>
-          <span class="label">Afficher le badge "NEW"</span>
+          <span class="label">Afficher les badges</span>
         </label>
       </div>
 
@@ -80,9 +80,22 @@
       </div>
     </div>
 
-    <button id="scanNow" class="btn-scan">
-      Scanner cette page
-    </button>
+    <!-- Cluster Detection Section -->
+    <div class="section-title">Detection de Clusters</div>
+    <div id="clusterInfo" class="cluster-section">
+      <p class="cluster-empty">Scannez une page pour detecter les clusters</p>
+    </div>
+
+    <div class="action-buttons">
+      <button id="scanNow" class="btn-scan">
+        Scanner cette page
+      </button>
+      <button id="exportCsv" class="btn-export">
+        Exporter CSV
+      </button>
+    </div>
+
+    <div id="exportStatus" class="export-status"></div>
 
     <footer>
       <p>Memecoin Analyzer &mdash; Helius API</p>

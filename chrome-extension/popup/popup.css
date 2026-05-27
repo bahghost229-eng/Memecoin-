@@ -270,3 +270,138 @@ footer p {
 .link:hover {
   text-decoration: underline;
 }
+
+.section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #ff9800;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #21262d;
+}
+
+.cluster-section {
+  margin-bottom: 16px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.cluster-empty {
+  font-size: 12px;
+  color: #484f58;
+  text-align: center;
+  padding: 12px 0;
+}
+
+.cluster-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: #e6edf3;
+}
+
+.stat {
+  font-weight: 600;
+  color: #ff9800;
+}
+
+.stat-sep {
+  color: #484f58;
+}
+
+.cluster-card {
+  background: #161b22;
+  border: 1px solid #21262d;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+.cluster-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.cluster-funder {
+  font-size: 11px;
+  color: #ff9800;
+  font-weight: 600;
+  font-family: monospace;
+  cursor: help;
+}
+
+.cluster-count {
+  font-size: 10px;
+  color: #f85149;
+  font-weight: 700;
+  background: rgba(248, 81, 73, 0.15);
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+
+.cluster-wallets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cluster-wallet {
+  font-size: 10px;
+  color: #8b949e;
+  font-family: monospace;
+  background: #0d1117;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: help;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.action-buttons .btn-scan {
+  flex: 1;
+}
+
+.btn-export {
+  flex: 1;
+  padding: 12px;
+  background: linear-gradient(135deg, #238636, #2ea043);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-export:hover {
+  opacity: 0.9;
+}
+
+.btn-export:active {
+  transform: scale(0.98);
+}
+
+.export-status {
+  font-size: 11px;
+  text-align: center;
+  padding: 4px;
+  border-radius: 4px;
+  min-height: 20px;
+}
+
+.export-status.ok {
+  color: #3fb950;
+}
+
+.export-status.warning {
+  color: #d29922;
+}

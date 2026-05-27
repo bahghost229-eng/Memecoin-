@@ -9,11 +9,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     showBadge: document.getElementById("showBadge"),
     autoScan: document.getElementById("autoScan"),
     scanNow: document.getElementById("scanNow"),
+    exportCsv: document.getElementById("exportCsv"),
+    exportStatus: document.getElementById("exportStatus"),
+    clusterInfo: document.getElementById("clusterInfo"),
     colorBtns: document.querySelectorAll(".color-btn"),
   };
 
   let currentSettings = await loadSettings();
   applyToUI(currentSettings);
+  refreshClusterInfo();
 
   elements.enabled.addEventListener("change", () => save());
   elements.showBadge.addEventListener("change", () => save());
@@ -57,11 +61,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       currentWindow: true,
     });
     if (tab && tab.url && tab.url.includes("solscan.io")) {
-      chrome.tabs.sendMessage(tab.id, { type: "SETTINGS_UPDATED", settings: currentSettings });
+      chrome.tabs.sendMessage(tab.id, {
+        type: "SETTINGS_UPDATED",
+        settings: currentSettings,
+      });
       elements.scanNow.textContent = "Scan lance !";
       setTimeout(() => {
         elements.scanNow.textContent = "Scanner cette page";
-      }, 1500);
+        refreshClusterInfo();
+      }, 3000);
     } else {
       elements.scanNow.textContent = "Ouvrez Solscan d'abord";
       setTimeout(() => {
@@ -69,6 +77,102 @@ document.addEventListener("DOMContentLoaded", async () => {
       }, 2000);
     }
   });
+
+  // Export CSV
+  elements.exportCsv.addEventListener("click", async () => {
+    const results = await chrome.runtime.sendMessage({
+      type: "GET_SCAN_RESULTS",
+    });
+
+    if (!results || results.length === 0) {
+      elements.exportStatus.textContent = "Aucun resultat a exporter";
+      elements.exportStatus.className = "export-status warning";
+      setTimeout(() => {
+        elements.exportStatus.textContent = "";
+      }, 3000);
+      return;
+    }
+
+    const csvHeader =
+      "Adresse,Age (jours),Premiere TX,Est Nouveau,Financeur,Montant Financement (SOL),Tokens Crees,Tokens (details)\n";
+    const csvRows = results.map((r) => {
+      const firstTx = r.firstTxTime
+        ? new Date(r.firstTxTime).toISOString()
+        : "";
+      const tokenDetails = (r.tokensCreated || [])
+        .map((t) => `${t.mint}(${t.source || t.type})`)
+        .join("; ");
+      return [
+        r.address,
+        r.ageDays ?? "",
+        firstTx,
+        r.isNew ? "Oui" : "Non",
+        r.funder || "",
+        r.funderAmount ?? "",
+        r.tokenCount || 0,
+        `"${tokenDetails}"`,
+      ].join(",");
+    });
+
+    const csvContent = csvHeader + csvRows.join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `solscan-wallets-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    elements.exportStatus.textContent = `${results.length} wallets exportes`;
+    elements.exportStatus.className = "export-status ok";
+    setTimeout(() => {
+      elements.exportStatus.textContent = "";
+    }, 3000);
+  });
+
+  async function refreshClusterInfo() {
+    const clusterData = await chrome.runtime.sendMessage({
+      type: "GET_CLUSTER_DATA",
+    });
+
+    if (
+      !clusterData ||
+      !clusterData.clusters ||
+      clusterData.totalClusters === 0
+    ) {
+      elements.clusterInfo.innerHTML =
+        '<p class="cluster-empty">Aucun cluster detecte pour le moment</p>';
+      return;
+    }
+
+    let html = `<div class="cluster-stats">
+      <span class="stat">${clusterData.totalClusters} cluster${clusterData.totalClusters > 1 ? "s" : ""}</span>
+      <span class="stat-sep">&bull;</span>
+      <span class="stat">${clusterData.totalWalletsInClusters} wallets lies</span>
+    </div>`;
+
+    for (const [funder, wallets] of Object.entries(clusterData.clusters)) {
+      const short = funder.slice(0, 4) + "..." + funder.slice(-4);
+      html += `<div class="cluster-card">
+        <div class="cluster-header">
+          <span class="cluster-funder" title="${funder}">Financeur: ${short}</span>
+          <span class="cluster-count">${wallets.length} wallets</span>
+        </div>
+        <div class="cluster-wallets">`;
+
+      for (const w of wallets) {
+        const wShort = w.address.slice(0, 4) + "..." + w.address.slice(-4);
+        const ageLabel =
+          w.ageDays !== null ? `${Math.round(w.ageDays)}j` : "?";
+        html += `<span class="cluster-wallet" title="${w.address}">${wShort} (${ageLabel})</span>`;
+      }
+
+      html += `</div></div>`;
+    }
+
+    elements.clusterInfo.innerHTML = html;
+  }
 
   function applyToUI(s) {
     elements.enabled.checked = s.enabled;

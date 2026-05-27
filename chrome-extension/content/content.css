@@ -11,6 +11,13 @@
   opacity: 0.85;
 }
 
+.fresh-wallet-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+
 .fresh-wallet-badge {
   display: inline-flex;
   align-items: center;
@@ -26,6 +33,38 @@
   cursor: help;
   vertical-align: middle;
   box-shadow: 0 1px 4px rgba(255, 68, 68, 0.4);
+}
+
+.token-creator-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #e040fb, #7c4dff);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 10px;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: middle;
+  box-shadow: 0 1px 4px rgba(224, 64, 251, 0.4);
+}
+
+.cluster-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #ff9800, #f57c00);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  border-radius: 10px;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: middle;
+  box-shadow: 0 1px 4px rgba(255, 152, 0, 0.4);
 }
 
 @keyframes fresh-wallet-pulse {

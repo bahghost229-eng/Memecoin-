@@ -1,5 +1,4 @@
 (() => {
-  const SOLANA_ADDRESS_REGEX = /[1-9A-HJ-NP-Za-km-z]{32,44}/g;
   const SCAN_INTERVAL_MS = 3000;
   const BATCH_DELAY_MS = 200;
   const processedElements = new WeakSet();
@@ -62,7 +61,7 @@
   function processBatch(links, index) {
     if (index >= links.length) return;
 
-    const batchSize = 5;
+    const batchSize = 3;
     const batch = links.slice(index, index + batchSize);
     const promises = batch.map(({ element, address }) =>
       checkAndAnnotate(element, address)
@@ -75,25 +74,40 @@
 
   async function checkAndAnnotate(element, address) {
     try {
-      const result = await sendMessage({
-        type: "CHECK_WALLET_AGE",
+      const [ageResult, funderResult, tokenResult] = await Promise.all([
+        sendMessage({ type: "CHECK_WALLET_AGE", address }),
+        sendMessage({ type: "CHECK_WALLET_FUNDER", address }),
+        sendMessage({ type: "CHECK_TOKEN_HISTORY", address }),
+      ]);
+
+      if (!ageResult || ageResult.error) return;
+      if (ageResult.status !== "ok") return;
+
+      const isNew =
+        ageResult.ageDays !== null && ageResult.ageDays <= settings.maxAgeDays;
+
+      const scanData = {
         address,
-      });
+        ageDays: ageResult.ageDays,
+        firstTxTime: ageResult.firstTxTime,
+        isNew,
+        funder: funderResult?.funder || null,
+        funderAmount: funderResult?.funderAmount || null,
+        tokenCount: tokenResult?.tokenCount || 0,
+        tokensCreated: tokenResult?.tokensCreated || [],
+      };
 
-      if (!result || result.error) return;
-      if (result.status !== "ok") return;
-
-      const isNew = result.ageDays !== null && result.ageDays <= settings.maxAgeDays;
+      sendMessage({ type: "STORE_SCAN_RESULT", result: scanData });
 
       if (isNew) {
-        annotateElement(element, result);
+        annotateElement(element, scanData);
       }
     } catch (_err) {
       // silently ignore
     }
   }
 
-  function annotateElement(element, result) {
+  function annotateElement(element, data) {
     element.classList.add("solscan-fresh-wallet");
     element.style.setProperty(
       "--fresh-wallet-color",
@@ -104,15 +118,55 @@
       const existing = element.parentNode.querySelector(".fresh-wallet-badge");
       if (existing) return;
 
+      const container = document.createElement("span");
+      container.className = "fresh-wallet-info";
+
+      // Age badge
       const badge = document.createElement("span");
       badge.className = "fresh-wallet-badge";
-
-      const ageText = formatAge(result.ageDays);
+      const ageText = formatAge(data.ageDays);
       badge.textContent = `NEW (${ageText})`;
-      badge.title = `Wallet cree il y a ${ageText}\nPremiere tx: ${new Date(result.firstTxTime).toLocaleString()}`;
 
-      element.parentNode.insertBefore(badge, element.nextSibling);
+      let tooltipLines = [
+        `Wallet cree il y a ${ageText}`,
+        `1ere tx: ${new Date(data.firstTxTime).toLocaleString()}`,
+      ];
+
+      if (data.funder) {
+        tooltipLines.push(`Financeur: ${shortAddr(data.funder)} (${data.funderAmount} SOL)`);
+      }
+
+      badge.title = tooltipLines.join("\n");
+      container.appendChild(badge);
+
+      // Token creator badge
+      if (data.tokenCount > 0) {
+        const tokenBadge = document.createElement("span");
+        tokenBadge.className = "token-creator-badge";
+        tokenBadge.textContent = `${data.tokenCount} TOKEN${data.tokenCount > 1 ? "S" : ""}`;
+        const tokenNames = data.tokensCreated
+          .map((t) => `${shortAddr(t.mint)} (${t.source || t.type})`)
+          .join("\n");
+        tokenBadge.title = `Tokens crees par ce wallet:\n${tokenNames}`;
+        container.appendChild(tokenBadge);
+      }
+
+      // Cluster badge (funder info)
+      if (data.funder) {
+        const clusterBadge = document.createElement("span");
+        clusterBadge.className = "cluster-badge";
+        clusterBadge.textContent = `F: ${shortAddr(data.funder)}`;
+        clusterBadge.title = `Finance par: ${data.funder}\nMontant: ${data.funderAmount} SOL`;
+        container.appendChild(clusterBadge);
+      }
+
+      element.parentNode.insertBefore(container, element.nextSibling);
     }
+  }
+
+  function shortAddr(addr) {
+    if (!addr || addr.length < 10) return addr || "?";
+    return addr.slice(0, 4) + "..." + addr.slice(-4);
   }
 
   function formatAge(ageDays) {
@@ -129,10 +183,11 @@
       .querySelectorAll(".solscan-fresh-wallet")
       .forEach((el) => el.classList.remove("solscan-fresh-wallet"));
     document
+      .querySelectorAll(".fresh-wallet-info")
+      .forEach((el) => el.remove());
+    document
       .querySelectorAll(".fresh-wallet-badge")
       .forEach((el) => el.remove());
-    // Reset processed elements tracking to allow re-scan
-    // WeakSet doesn't have clear(), so we re-create the scan state
   }
 
   function observeDOM() {
