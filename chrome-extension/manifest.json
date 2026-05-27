@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Solscan Fresh Wallet Filter",
-  "version": "1.1.0",
-  "description": "Filtre et met en evidence les wallets fraichement crees sur Solscan (via Helius API)",
+  "version": "2.0.0",
+  "description": "Analyse avancee des wallets sur Solscan : detection de clusters, score de risque, bundling, blacklist, historique (via Helius API)",
   "permissions": [
-    "storage"
+    "storage",
+    "tabs"
   ],
   "host_permissions": [
     "https://solscan.io/*",

@@ -31,6 +31,9 @@
         scanPage();
       }
     }
+    if (message.type === "CLUSTER_ALERT") {
+      showClusterAlert(message.clusterSize, message.funder);
+    }
   });
 
   function scanPage() {
@@ -68,16 +71,20 @@
     );
 
     Promise.all(promises).then(() => {
+      if (index + batchSize >= links.length) {
+        checkForClusterAlerts();
+      }
       setTimeout(() => processBatch(links, index + batchSize), BATCH_DELAY_MS);
     });
   }
 
   async function checkAndAnnotate(element, address) {
     try {
-      const [ageResult, funderResult, tokenResult] = await Promise.all([
+      const [ageResult, funderResult, tokenResult, blacklistResult] = await Promise.all([
         sendMessage({ type: "CHECK_WALLET_AGE", address }),
         sendMessage({ type: "CHECK_WALLET_FUNDER", address }),
         sendMessage({ type: "CHECK_TOKEN_HISTORY", address }),
+        sendMessage({ type: "CHECK_BLACKLIST", address }),
       ]);
 
       if (!ageResult || ageResult.error) return;
@@ -85,6 +92,18 @@
 
       const isNew =
         ageResult.ageDays !== null && ageResult.ageDays <= settings.maxAgeDays;
+
+      // Get cluster size for this wallet's funder
+      let clusterSize = 0;
+      if (funderResult?.funder) {
+        const clusterData = await sendMessage({ type: "GET_CLUSTER_DATA" });
+        if (clusterData?.clusters?.[funderResult.funder]) {
+          clusterSize = clusterData.clusters[funderResult.funder].length;
+        }
+      }
+
+      const isBlacklisted = blacklistResult?.isBlacklisted ||
+        (funderResult?.funder && (await sendMessage({ type: "CHECK_BLACKLIST", address: funderResult.funder }))?.isBlacklisted);
 
       const scanData = {
         address,
@@ -95,11 +114,21 @@
         funderAmount: funderResult?.funderAmount || null,
         tokenCount: tokenResult?.tokenCount || 0,
         tokensCreated: tokenResult?.tokensCreated || [],
+        clusterSize,
+        isBlacklisted,
       };
+
+      // Compute risk score
+      const riskResult = await sendMessage({
+        type: "COMPUTE_RISK_SCORE",
+        walletData: scanData,
+      });
+      scanData.riskScore = riskResult?.score || 0;
+      scanData.riskFactors = riskResult?.factors || [];
 
       sendMessage({ type: "STORE_SCAN_RESULT", result: scanData });
 
-      if (isNew) {
+      if (isNew || scanData.riskScore >= 30) {
         annotateElement(element, scanData);
       }
     } catch (_err) {
@@ -109,59 +138,123 @@
 
   function annotateElement(element, data) {
     element.classList.add("solscan-fresh-wallet");
-    element.style.setProperty(
-      "--fresh-wallet-color",
-      settings.highlightColor || "#ff4444"
-    );
+
+    // Color based on risk score
+    let color = settings.highlightColor || "#ff4444";
+    if (data.riskScore >= 70) color = "#f44336";
+    else if (data.riskScore >= 40) color = "#ff9800";
+    else if (data.riskScore >= 20) color = "#ffeb3b";
+
+    element.style.setProperty("--fresh-wallet-color", color);
 
     if (settings.showBadge) {
-      const existing = element.parentNode.querySelector(".fresh-wallet-badge");
+      const existing = element.parentNode.querySelector(".fresh-wallet-info");
       if (existing) return;
 
       const container = document.createElement("span");
       container.className = "fresh-wallet-info";
 
+      // Risk score badge
+      const riskBadge = document.createElement("span");
+      riskBadge.className = `risk-badge risk-${getRiskLevel(data.riskScore)}`;
+      riskBadge.textContent = `${data.riskScore}`;
+      const factorText = (data.riskFactors || [])
+        .map((f) => `${f.name}: +${f.points}`)
+        .join("\n");
+      riskBadge.title = `Score de risque: ${data.riskScore}/100\n${factorText}`;
+      container.appendChild(riskBadge);
+
       // Age badge
-      const badge = document.createElement("span");
-      badge.className = "fresh-wallet-badge";
-      const ageText = formatAge(data.ageDays);
-      badge.textContent = `NEW (${ageText})`;
+      if (data.isNew) {
+        const badge = document.createElement("span");
+        badge.className = "fresh-wallet-badge";
+        const ageText = formatAge(data.ageDays);
+        badge.textContent = `NEW (${ageText})`;
 
-      let tooltipLines = [
-        `Wallet cree il y a ${ageText}`,
-        `1ere tx: ${new Date(data.firstTxTime).toLocaleString()}`,
-      ];
-
-      if (data.funder) {
-        tooltipLines.push(`Financeur: ${shortAddr(data.funder)} (${data.funderAmount} SOL)`);
+        let tooltipLines = [
+          `Wallet cree il y a ${ageText}`,
+          `1ere tx: ${new Date(data.firstTxTime).toLocaleString()}`,
+        ];
+        if (data.funder) {
+          tooltipLines.push(`Financeur: ${shortAddr(data.funder)} (${data.funderAmount} SOL)`);
+        }
+        badge.title = tooltipLines.join("\n");
+        container.appendChild(badge);
       }
-
-      badge.title = tooltipLines.join("\n");
-      container.appendChild(badge);
 
       // Token creator badge
       if (data.tokenCount > 0) {
         const tokenBadge = document.createElement("span");
         tokenBadge.className = "token-creator-badge";
         tokenBadge.textContent = `${data.tokenCount} TOKEN${data.tokenCount > 1 ? "S" : ""}`;
-        const tokenNames = data.tokensCreated
+        const tokenNames = (data.tokensCreated || [])
           .map((t) => `${shortAddr(t.mint)} (${t.source || t.type})`)
           .join("\n");
-        tokenBadge.title = `Tokens crees par ce wallet:\n${tokenNames}`;
+        tokenBadge.title = `Tokens crees:\n${tokenNames}`;
         container.appendChild(tokenBadge);
       }
 
-      // Cluster badge (funder info)
+      // Cluster badge
       if (data.funder) {
         const clusterBadge = document.createElement("span");
         clusterBadge.className = "cluster-badge";
-        clusterBadge.textContent = `F: ${shortAddr(data.funder)}`;
-        clusterBadge.title = `Finance par: ${data.funder}\nMontant: ${data.funderAmount} SOL`;
+        const clusterLabel = data.clusterSize >= 2
+          ? `F: ${shortAddr(data.funder)} [${data.clusterSize}]`
+          : `F: ${shortAddr(data.funder)}`;
+        clusterBadge.textContent = clusterLabel;
+        clusterBadge.title = `Finance par: ${data.funder}\nMontant: ${data.funderAmount} SOL\nCluster: ${data.clusterSize} wallet(s)`;
         container.appendChild(clusterBadge);
+      }
+
+      // Blacklist badge
+      if (data.isBlacklisted) {
+        const blBadge = document.createElement("span");
+        blBadge.className = "blacklist-badge";
+        blBadge.textContent = "BLACKLIST";
+        blBadge.title = "Ce wallet ou son financeur est dans la blacklist";
+        container.appendChild(blBadge);
       }
 
       element.parentNode.insertBefore(container, element.nextSibling);
     }
+  }
+
+  function getRiskLevel(score) {
+    if (score >= 70) return "high";
+    if (score >= 40) return "medium";
+    if (score >= 20) return "low";
+    return "safe";
+  }
+
+  async function checkForClusterAlerts() {
+    const clusterData = await sendMessage({ type: "GET_CLUSTER_DATA" });
+    if (clusterData?.shouldNotify) {
+      showClusterAlert(clusterData.biggestClusterSize);
+    }
+  }
+
+  function showClusterAlert(clusterSize) {
+    const existing = document.getElementById("solscan-cluster-alert");
+    if (existing) existing.remove();
+
+    const alert = document.createElement("div");
+    alert.id = "solscan-cluster-alert";
+    alert.className = "cluster-alert";
+    alert.innerHTML = `
+      <div class="cluster-alert-content">
+        <span class="cluster-alert-icon">&#9888;</span>
+        <span class="cluster-alert-text">
+          Cluster de <strong>${clusterSize} wallets</strong> detecte sur cette page !
+          Meme financeur = manipulation potentielle.
+        </span>
+        <button class="cluster-alert-close" onclick="this.parentElement.parentElement.remove()">&#10005;</button>
+      </div>
+    `;
+    document.body.appendChild(alert);
+
+    setTimeout(() => {
+      if (alert.parentNode) alert.remove();
+    }, 15000);
   }
 
   function shortAddr(addr) {
@@ -179,15 +272,10 @@
   }
 
   function clearAnnotations() {
-    document
-      .querySelectorAll(".solscan-fresh-wallet")
-      .forEach((el) => el.classList.remove("solscan-fresh-wallet"));
-    document
-      .querySelectorAll(".fresh-wallet-info")
-      .forEach((el) => el.remove());
-    document
-      .querySelectorAll(".fresh-wallet-badge")
-      .forEach((el) => el.remove());
+    document.querySelectorAll(".solscan-fresh-wallet").forEach((el) => el.classList.remove("solscan-fresh-wallet"));
+    document.querySelectorAll(".fresh-wallet-info").forEach((el) => el.remove());
+    document.querySelectorAll(".fresh-wallet-badge").forEach((el) => el.remove());
+    document.querySelectorAll("#solscan-cluster-alert").forEach((el) => el.remove());
   }
 
   function observeDOM() {
@@ -199,15 +287,10 @@
           break;
         }
       }
-      if (hasNewNodes) {
-        scanPage();
-      }
+      if (hasNewNodes) scanPage();
     });
 
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-    });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   const KNOWN_PROGRAMS = new Set([

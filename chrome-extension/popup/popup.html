@@ -13,89 +13,146 @@
       <p class="subtitle">Solscan &mdash; Powered by Helius</p>
     </header>
 
-    <div class="toggle-section">
-      <label class="toggle">
-        <input type="checkbox" id="enabled">
-        <span class="slider"></span>
-        <span class="label">Extension active</span>
-      </label>
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="settings">Reglages</button>
+      <button class="tab" data-tab="analysis">Analyse</button>
+      <button class="tab" data-tab="blacklist">Blacklist</button>
+      <button class="tab" data-tab="history">Historique</button>
     </div>
 
-    <div class="settings-section">
-      <div class="setting">
-        <label for="heliusApiKey">
-          Cle API Helius
-          <span class="hint">Gratuit sur <a href="https://dashboard.helius.dev" target="_blank" class="link">dashboard.helius.dev</a></span>
-        </label>
-        <div class="api-key-group">
-          <input type="password" id="heliusApiKey" placeholder="Collez votre cle API ici..." autocomplete="off">
-          <button id="toggleKeyVisibility" class="btn-eye" title="Afficher/masquer">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-          </button>
-        </div>
-        <div id="apiKeyStatus" class="api-status"></div>
-      </div>
-
-      <div class="setting">
-        <label for="maxAgeDays">
-          Age maximum (jours)
-          <span class="hint">Les wallets plus recents seront marques</span>
-        </label>
-        <div class="input-group">
-          <input type="range" id="maxAgeDays" min="1" max="30" value="7">
-          <span id="maxAgeDaysValue" class="value-display">7</span>
-        </div>
-      </div>
-
-      <div class="setting">
-        <label for="highlightColor">
-          Couleur de surbrillance
-        </label>
-        <div class="color-options">
-          <button class="color-btn active" data-color="#ff4444" style="background:#ff4444" title="Rouge"></button>
-          <button class="color-btn" data-color="#ff9800" style="background:#ff9800" title="Orange"></button>
-          <button class="color-btn" data-color="#ffeb3b" style="background:#ffeb3b" title="Jaune"></button>
-          <button class="color-btn" data-color="#e040fb" style="background:#e040fb" title="Violet"></button>
-          <button class="color-btn" data-color="#00e676" style="background:#00e676" title="Vert"></button>
-        </div>
-      </div>
-
-      <div class="setting">
+    <!-- Settings Tab -->
+    <div class="tab-content active" id="tab-settings">
+      <div class="toggle-section">
         <label class="toggle">
-          <input type="checkbox" id="showBadge" checked>
+          <input type="checkbox" id="enabled">
           <span class="slider"></span>
-          <span class="label">Afficher les badges</span>
+          <span class="label">Extension active</span>
         </label>
       </div>
 
-      <div class="setting">
-        <label class="toggle">
-          <input type="checkbox" id="autoScan" checked>
-          <span class="slider"></span>
-          <span class="label">Scan automatique</span>
-        </label>
+      <div class="settings-section">
+        <div class="setting">
+          <label for="heliusApiKey">
+            Cle API Helius
+            <span class="hint">Gratuit sur <a href="https://dashboard.helius.dev" target="_blank" class="link">dashboard.helius.dev</a></span>
+          </label>
+          <div class="api-key-group">
+            <input type="password" id="heliusApiKey" placeholder="Collez votre cle API ici..." autocomplete="off">
+            <button id="toggleKeyVisibility" class="btn-eye" title="Afficher/masquer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <div id="apiKeyStatus" class="api-status"></div>
+        </div>
+
+        <div class="setting">
+          <label for="maxAgeDays">
+            Age maximum (jours)
+            <span class="hint">Les wallets plus recents seront marques</span>
+          </label>
+          <div class="input-group">
+            <input type="range" id="maxAgeDays" min="1" max="30" value="7">
+            <span id="maxAgeDaysValue" class="value-display">7</span>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label for="notifyClusterSize">
+            Alerte cluster (min wallets)
+            <span class="hint">Notification si un cluster depasse ce seuil</span>
+          </label>
+          <div class="input-group">
+            <input type="range" id="notifyClusterSize" min="2" max="20" value="5">
+            <span id="notifyClusterSizeValue" class="value-display">5</span>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label for="highlightColor">Couleur de surbrillance</label>
+          <div class="color-options">
+            <button class="color-btn active" data-color="#ff4444" style="background:#ff4444" title="Rouge"></button>
+            <button class="color-btn" data-color="#ff9800" style="background:#ff9800" title="Orange"></button>
+            <button class="color-btn" data-color="#ffeb3b" style="background:#ffeb3b" title="Jaune"></button>
+            <button class="color-btn" data-color="#e040fb" style="background:#e040fb" title="Violet"></button>
+            <button class="color-btn" data-color="#00e676" style="background:#00e676" title="Vert"></button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label class="toggle">
+            <input type="checkbox" id="showBadge" checked>
+            <span class="slider"></span>
+            <span class="label">Afficher les badges</span>
+          </label>
+        </div>
+
+        <div class="setting">
+          <label class="toggle">
+            <input type="checkbox" id="autoScan" checked>
+            <span class="slider"></span>
+            <span class="label">Scan automatique</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button id="scanNow" class="btn-scan">Scanner cette page</button>
+        <button id="exportCsv" class="btn-export">Exporter CSV</button>
+      </div>
+      <div id="exportStatus" class="export-status"></div>
+    </div>
+
+    <!-- Analysis Tab -->
+    <div class="tab-content" id="tab-analysis">
+      <div class="section-title">Detection de Clusters</div>
+      <div id="clusterInfo" class="cluster-section">
+        <p class="cluster-empty">Scannez une page pour detecter les clusters</p>
+      </div>
+
+      <div class="section-title">Detection de Bundling</div>
+      <div id="bundlingInfo" class="bundle-section">
+        <p class="cluster-empty">Scannez une page pour detecter le bundling</p>
+      </div>
+
+      <div class="section-title">Profiling du Financeur</div>
+      <div id="funderProfile" class="funder-section">
+        <div class="profile-input-group">
+          <input type="text" id="funderAddress" placeholder="Adresse du financeur..." class="funder-input">
+          <button id="profileBtn" class="btn-profile">Profiler</button>
+        </div>
+        <div id="funderResult" class="funder-result"></div>
+      </div>
+
+      <button id="refreshAnalysis" class="btn-refresh">Rafraichir l'analyse</button>
+    </div>
+
+    <!-- Blacklist Tab -->
+    <div class="tab-content" id="tab-blacklist">
+      <div class="section-title">Financeurs Blacklistes</div>
+      <div class="blacklist-add-group">
+        <input type="text" id="blacklistAddress" placeholder="Adresse a blacklister..." class="blacklist-input">
+        <button id="addBlacklist" class="btn-blacklist-add">Ajouter</button>
+      </div>
+      <div id="blacklistList" class="blacklist-list">
+        <p class="cluster-empty">Aucun financeur blackliste</p>
       </div>
     </div>
 
-    <!-- Cluster Detection Section -->
-    <div class="section-title">Detection de Clusters</div>
-    <div id="clusterInfo" class="cluster-section">
-      <p class="cluster-empty">Scannez une page pour detecter les clusters</p>
+    <!-- History Tab -->
+    <div class="tab-content" id="tab-history">
+      <div class="section-title">Historique des Scans</div>
+      <div class="history-controls">
+        <span id="historyCount" class="history-count">0 wallets</span>
+        <button id="clearHistory" class="btn-clear-history">Vider</button>
+      </div>
+      <div id="historyList" class="history-list">
+        <p class="cluster-empty">Aucun scan dans l'historique</p>
+      </div>
     </div>
-
-    <div class="action-buttons">
-      <button id="scanNow" class="btn-scan">
-        Scanner cette page
-      </button>
-      <button id="exportCsv" class="btn-export">
-        Exporter CSV
-      </button>
-    </div>
-
-    <div id="exportStatus" class="export-status"></div>
 
     <footer>
       <p>Memecoin Analyzer &mdash; Helius API</p>
